@@ -1,6 +1,6 @@
-# FRICTIONAL.md — PM Sponsor Check
+# FRICTIONAL.md â€” PM Sponsor Check
 
-## 2026-12-15 — session 1: branch and checks
+## 2026-12-15 â€” session 1: branch and checks
 
 ### Summary
 Branched `contrib/kalyan-k-pm-sponsor-check` from `upstream/main` to isolate contribution changes and ensure personal files (`search/resume.json`) remain excluded from the capstone repository.
@@ -8,9 +8,9 @@ Branched `contrib/kalyan-k-pm-sponsor-check` from `upstream/main` to isolate con
 ### Verification & Troubleshooting
 * **Privacy Check:** Passed `npm run doctor`.
 * **Manifest Check:** `npm run verify` initially failed with 6 "out of sync" errors caused by Windows line endings (`core.autocrlf = true`). Resolved by setting `core.autocrlf = false` locally and re-checking out the files, after which `npm run verify` passed.
-* **File Cleanup:** Caught and recovered a misplaced résumé file that had accidentally been saved as `Documents` during workspace cleanup.
+* **File Cleanup:** Caught and recovered a misplaced rÃ©sumÃ© file that had accidentally been saved as `Documents` during workspace cleanup.
 
-## 2026-12-15 — session 2: keyword filter evaluation
+## 2026-12-15 â€” session 2: keyword filter evaluation
 
 ### What I did
 * Refactored `pm_title_scan.py` so the lane, keyword and PM-title logic can be tested, and added unit tests (standard library only, no network, no model calls).
@@ -32,7 +32,7 @@ Chose v3. Perfect precision in v2 cost the PM-evidence companies, which defeats 
 Added "contract violation" (phantom liveness) and "drift" failure modes. The drift was real: the recipe cited `role-scorer.mjs` line 83, but the code had moved to line 88. Fixed in the same commit.
 
 
-## 2026-12-16 — session 3: scorer liveness fix
+## 2026-12-16 â€” session 3: scorer liveness fix
 
 ### What I found
 The existing gate harness had 10 cases, all passing, but every case supplied liveness explicitly. None tested a role with no liveness field, so the scorer's default (factor 1, labeled "record") was never exercised. The harness's own notes admitted it could not catch a fake liveness label.
@@ -42,11 +42,34 @@ The existing gate harness had 10 cases, all passing, but every case supplied liv
 * Added two test cases: G10 (no liveness field) and G11 (liveness from `your-input`).
 * Before the fix: both came out **Apply** with the reason "gates healthy" (FAIL, reports/kalyan-k-gate-harness-before-fix.txt).
 * Fix: a missing liveness is labeled `missing`, and missing or `your-input` liveness is capped at Consider.
-* After the fix: 12/12 pass, G1–G9 unchanged, and both negative-control mutants are caught, so reverting the fix makes the harness fail (reports/kalyan-k-gate-harness-after-fix.txt).
+* After the fix: 12/12 pass, G1â€“G9 unchanged, and both negative-control mutants are caught, so reverting the fix makes the harness fail (reports/kalyan-k-gate-harness-after-fix.txt).
 
 ### What still isn't covered
 * A liveness entry that claims `record` without a real check behind it is still trusted. The guard checks the label, not the check.
 * Timeline has the same default pattern (role-scorer.mjs, now line 95). Left out of scope.
 
-### Drift, agains
+### Drift, again"
 The fix made my recipe and card describe a bug that no longer existed. Updated both to v0.3.0 in the same session, which is the Drift failure mode I added yesterday.
+
+
+## 2026-12-17 â€” session 4: honest run and break attempts
+
+### What I did
+* Built six synthetic break cases for the scorer (B1â€“B6) and eleven fictional company names to try to fool the v3 keyword filter. Predictions were written down before I ran anything (reports/kalyan-k-break-predictions.md).
+* Ran everything myself in PowerShell; raw output is in reports/kalyan-k-honest-run-2026-12-17.txt, not hand-edited.
+
+### What broke
+* B1: an impossible input (sponsorship p = 1.7) was scored, not rejected, giving 0.835, above the 0.65 maximum.
+* B2: a negative liveness printed a negative composite (-0.278), while the reason text says a closed gate zeroes the composite.
+* B3: a fake "record" liveness label scores exactly like a checked one.
+* B4, the most serious: zero sponsorship chance still came out Apply (0.300), for a profile that requires sponsorship.
+* Keyword: v3 still matched 6 of 9 fictional non-health names (Biograph, Daycare, Therapod, Pharmhouse, Medical Media, Health Club) and missed CardioSync.
+
+### What it taught me
+All predictions matched, but the run exposed an error in my own card: it said v3 "matches whole words only," which was false. Only med/medical and rx are whole-word; bio and care are anchored on one side, and the rest match anywhere. It took a deliberate break attempt to catch my own overclaim. Corrected the card and recipe (v0.4.0) and added failure modes #10 (zero sponsorship can be Apply) and #11 (unvalidated inputs).
+
+### Not fixed, on purpose
+The sponsorship gate and input range checks are proposed, not built. Each should get a failing harness case first, the same way I fixed liveness.
+
+### Small quirk
+One summary line in the run file shows garbled symbols because Windows PowerShell 5.1 mangled âœ“ â†’ Â·. The numbers are intact.

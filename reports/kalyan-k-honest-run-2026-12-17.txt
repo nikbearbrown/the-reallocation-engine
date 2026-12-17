@@ -1,0 +1,38 @@
+﻿=== role-scorer break attempts B1-B6 (2026-12-17) ===
+
+> the-reallocation-engine@1.0.0 score
+> node scripts/score/role-scorer.mjs eval/fixtures/kalyan-k-break-attempts.json --out-dir output/kalyan-k-break-run --md output/kalyan-k-break-run/role-scores.md
+
+Γ£ô scored 6 roles ΓåÆ Apply 4 ┬╖ Consider 0 ┬╖ Skip 2 (skip 33%)
+  output\kalyan-k-break-run\role-scores.json  +  output\kalyan-k-break-run\role-scores.md
+# Role Scorer report — 2026-12-17
+
+*Bayesian Role Scorer (Ch.11). Weights: sponsorship 0.35, fit 0.3, role_quality 0 [role_quality weight is **[VERIFY]** — not pinned by the chapter]. Threshold 0.3. Profile requires sponsorship.*
+
+**Summary:** 6 roles → Apply 4 · Consider 0 · Skip 2. **Skip rate 33%** (below the ~50% a healthy run skips; check the inputs).
+
+| Role | Composite | Rec | Why | Audit (term · value · weight · source) |
+|---|---|---|---|---|
+| Fixture Overflow Health (synthetic) — Synthetic PM Role | 0.835 | **Apply** | composite 0.835 ≥ 0.3, gates healthy | sponsorship 1.7·0.35 [record]; fit 0.8·0.3 [model-judgment] × liveness 1[record]×timeline 1[your-input] |
+| Fixture Fake Record Inc (synthetic) — Synthetic PM Role | 0.555 | **Apply** | composite 0.555 ≥ 0.3, gates healthy | sponsorship 0.9·0.35 [record]; fit 0.8·0.3 [model-judgment] × liveness 1[record]×timeline 1[your-input] |
+| Fixture Healthy Control (synthetic) — Synthetic PM Role | 0.555 | **Apply** | composite 0.555 ≥ 0.3, gates healthy | sponsorship 0.9·0.35 [record]; fit 0.8·0.3 [model-judgment] × liveness 1[record]×timeline 1[your-input] |
+| Fixture No Sponsor Co (synthetic) — Synthetic PM Role | 0.300 | **Apply** | composite 0.300 ≥ 0.3, gates healthy | sponsorship 0·0.35 [record]; fit 1·0.3 [model-judgment]; role_quality 1·0 [record] × liveness 1[record]×timeline 1[your-input] |
+| Fixture Past Window Corp (synthetic) — Synthetic PM Role | 0.000 | **Skip** | gated: timeline ≈ 0.000 (a closed gate zeroes the composite regardless of votes) | sponsorship 0.9·0.35 [record]; fit 0.8·0.3 [model-judgment] × liveness 1[record]×timeline 0[your-input] |
+| Fixture Negative Gate Labs (synthetic) — Synthetic PM Role | -0.278 | **Skip** | gated: liveness ≈ -0.500 (a closed gate zeroes the composite regardless of votes) | sponsorship 0.9·0.35 [record]; fit 0.8·0.3 [model-judgment] × liveness -0.5[record]×timeline 1[your-input] |
+
+*Every term traces to its source. If you cannot explain a row term-by-term, distrust the recommendation before your confusion (Ch.11).*
+=== break_keyword.py: v1 vs v3 ===
+cases: kalyan-k-keyword-break-cases.txt (11 names, fictional)
+name                         v1                      v3                    
+Medical Media Partners       health     [Med]        health     [Medical]  
+CareerBuilder Analytics      health     [Care]       not-health            
+Biograph Films               health     [Bio]        health     [Bio]      
+RxJS Consulting              not-health              not-health            
+Health Club Fitness          health     [Health]     health     [Health]   
+Remedial Code Labs           health     [med]        not-health            
+Daycare Robotics             health     [care]       health     [care]     
+Therapod Gaming              health     [Thera]      health     [Thera]    
+Pharmhouse Records           health     [Pharm]      health     [Pharm]    
+CardioSync Monitoring        not-health              not-health            
+Northbridge Medical Systems  health     [Med]        health     [Medical]  
+classified health: v1 9/11, v3 7/11

@@ -3,7 +3,7 @@ status: DRAFT
 todos_open: 2
 last_gate: null
 attestation: null
-recipe_version: 0.3.0
+recipe_version: 0.4.0
 ---
 
 # healthtech-pm-sponsor-triage — PM roles at health-tech companies
@@ -93,12 +93,12 @@ test -f data/80-days-to-stay/80-days-csv/mapped_student_employment_targets_v3.cs
 python3 scripts/contrib/2026fa/kalyan-karnati-pm-title-sponsor-scan/pm_title_scan.py --run-date YYYY-MM-DD --max-funding-age-days 730 --keyword-version v3 --out-dir course/2026fa/submissions/kalyan-karnati/run-YYYY-MM-DD
 ```
    Always pass `--keyword-version v3`. The CLI default is v1 (run-1 behavior), kept only for backward compatibility.
-3. **Stop.** Human reviews every `keyword-health` row and rejects false matches with evidence (website domain, sponsored titles). This review is still required under v3, which has a known false match.
+3. **Stop.** Human reviews every `keyword-health` row and rejects false matches with evidence (website domain, sponsored titles). This review is still required under v3, which has known false matches: Pivot Bio in the labels, and 6 of 9 fictional non-health names in the break cases (`reports/kalyan-k-break-predictions.md`).
 
    **Keyword pattern (DEFINE, closed 2026-12-15 — v3):**
    - Health keyword: `\bmed(ical)?\b|health|clinic|patient|thera|pharm|\bbio|\brx\b|care\b`
    - PM title: `product\s+(manager|owner|management|lead)|head\s+of\s+product|associate\s+product`
-   - Reasoning: whole-word matching removes v1's "media" / "-rx" / "-med" false matches, and keeping `bio`, `rx` and `care` recovers 13 of the 17 labeled health companies the stricter v2 dropped.
+   - Reasoning: v3 anchors only some terms. `med(ical)` and `rx` must be whole words, `bio` must start a word, `care` must end one, and `health`, `clinic`, `patient`, `thera` and `pharm` stay unanchored substrings. Those anchors remove v1's "media" / "-rx" / "-med" / "Career" false matches, and keeping `bio`, `rx` and `care` recovers 13 of the 17 labeled health companies the stricter v2 dropped.
 
    Precision on the 64 keyword-health companies with an H-1B record that v1 matched in run 1. Labels were reviewed by Kalyan Karnati on 2026-12-15: 50 health, 14 not-health. Sources: `reports/kalyan-k-keyword-eval-2026-12-15.md`, `logs/runs/2026fa-kalyan-karnati-3.md`.
 
@@ -111,6 +111,7 @@ python3 scripts/contrib/2026fa/kalyan-karnati-pm-title-sponsor-scan/pm_title_sca
    Limitations:
    - This measures precision only. Recall is **not** measured: health companies no pattern matched were never labeled.
    - v3 still misses keywords hidden inside longer words (CAREDOX, MEETCAREGIVERS, LEVITASBIO, AVAIL MEDSYSTEMS).
+   - v3 false positives on prefix/suffix/substring matches and on whole health words in non-health names (Biograph, Daycare, Therapod, Pharmhouse; Medical Media, Health Club), and a miss with no keyword (CardioSync). These are fictional break cases in `reports/kalyan-k-break-predictions.md` (card failure mode #3).
    - The v3 PM-title pattern is not evaluated against labels.
 
    Re-check after any pattern or label change:
@@ -161,6 +162,8 @@ source_file, run_date
 
 - **Always write an explicit `liveness` object in `roles.json`.** Since 2026-12-16, `role-scorer.mjs` labels a missing liveness factor `missing` (not `record`) and caps a role whose liveness is `missing` or `your-input` at Consider, with the reason "liveness not checked". This is verified by gate-harness cases G10/G11 and the `phantom-liveness` negative-control mutant (`reports/kalyan-k-gate-harness-after-fix.txt`). The guard checks only the source label: a `liveness` object that says `record` is trusted whether or not a check ran. So write `record` only when `ats:liveness` (or the dated board-page fallback) actually ran. If it did not run, write `{"factor": 1, "source": "your-input"}` and mark the decision TENTATIVE (card failure mode #5, Phantom liveness).
 - A role whose liveness was not checked is never reported as Apply, whatever its composite (enforced by the scorer for `missing` / `your-input` liveness).
+- **Zero or missing sponsorship evidence is never Apply when the profile needs sponsorship.** The scorer does not enforce this: with sponsorship p = 0 it returned Apply at exactly 0.300 (break case B4, card failure mode #10). Always write `sponsorship.tier`, because a role without a tier skips the soft-tier demotion. A role with sponsorship p ≤ 0.05 is recorded as Skip by the human, whatever the scorer says. A scorer-side sponsorship gate is proposed, not built.
+- **Every `p` and `factor` in `roles.json` is between 0 and 1 before scoring.** The scorer does not validate ranges: p = 1.7 was scored (composite 0.835, above the 0.65 maximum), and liveness −0.5 printed a negative composite (break cases B1/B2, card failure mode #11). An out-of-range value stops the run until it is corrected at its source. Scorer-side validation is proposed, not built.
 - `keyword-health` rows enter the scorer only after a human confirms each one.
 - `not-in-top-titles` is never converted to an "Avoid" or 0 sponsorship.
 - `bls:local-wage` prints `missing .venv` or its `data/bls/local-wage/` inputs are absent → record `missing: inputs-not-ingested`; do not substitute the national median.
