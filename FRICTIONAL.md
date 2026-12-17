@@ -30,3 +30,23 @@ Chose v3. Perfect precision in v2 cost the PM-evidence companies, which defeats 
 
 ### Card and recipe
 Added "contract violation" (phantom liveness) and "drift" failure modes. The drift was real: the recipe cited `role-scorer.mjs` line 83, but the code had moved to line 88. Fixed in the same commit.
+
+
+## 2026-12-16 — session 3: scorer liveness fix
+
+### What I found
+The existing gate harness had 10 cases, all passing, but every case supplied liveness explicitly. None tested a role with no liveness field, so the scorer's default (factor 1, labeled "record") was never exercised. The harness's own notes admitted it could not catch a fake liveness label.
+
+### What I did
+* Approved editing the shared core file `scripts/score/role-scorer.mjs`.
+* Added two test cases: G10 (no liveness field) and G11 (liveness from `your-input`).
+* Before the fix: both came out **Apply** with the reason "gates healthy" (FAIL, reports/kalyan-k-gate-harness-before-fix.txt).
+* Fix: a missing liveness is labeled `missing`, and missing or `your-input` liveness is capped at Consider.
+* After the fix: 12/12 pass, G1–G9 unchanged, and both negative-control mutants are caught, so reverting the fix makes the harness fail (reports/kalyan-k-gate-harness-after-fix.txt).
+
+### What still isn't covered
+* A liveness entry that claims `record` without a real check behind it is still trusted. The guard checks the label, not the check.
+* Timeline has the same default pattern (role-scorer.mjs, now line 95). Left out of scope.
+
+### Drift, agains
+The fix made my recipe and card describe a bug that no longer existed. Updated both to v0.3.0 in the same session, which is the Drift failure mode I added yesterday.

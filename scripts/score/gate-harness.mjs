@@ -24,7 +24,12 @@
 //   gate assertions do not fail against the mutant, the harness is not
 //   measuring what it claims to measure, and it says so.
 //
-//   The mutant is written to an OS temp directory. No file in this repository
+//   A second mutant ("phantom-liveness") reverts the unchecked-liveness guard:
+//   a missing liveness field is labeled `record` again and unchecked liveness
+//   no longer caps Apply. G10/G11 must fail against it, so a regression to the
+//   phantom-liveness bug is caught permanently.
+//
+//   Each mutant is written to an OS temp directory. No file in this repository
 //   is modified at any point.
 //
 // EVERY NUMBER THIS HARNESS PRINTS is one of:
@@ -58,31 +63,56 @@ const SCORER = path.join(HERE, 'role-scorer.mjs');
 const FIXTURES = path.join(HERE, 'fixtures', 'gate-cases.json');
 const TOLERANCE = 1e-3; // the scorer rounds composite/vote_sum/gate_product to 4dp
 
-// The gate-as-vote mutation. Both patterns must match verbatim; if either does
-// not, the scorer has drifted from what this harness was written against and we
-// report that rather than silently running a weaker test.
-const MUTATIONS = [
+// Negative-control mutants. Every pattern in a mutant must match verbatim; if
+// one does not, the scorer has drifted from what this harness was written
+// against and we report that rather than silently running a weaker test.
+// `sensitive` lists the cases each mutant must break — the negative control is
+// meaningful only for these (e.g. G6/G9 do not exercise a closed or partial gate).
+const MUTANTS = [
   {
-    name: 'gates-become-additive-votes',
-    find: 'const composite = voteSum * gateProduct;',
-    replace: 'const composite = voteSum + (liveness * 0.20) + (timeline * 0.15);',
+    name: 'gate-as-vote',
+    description: 'gates made additive (`voteSum + liveness*0.20 + timeline*0.15`) and the closed-gate branch removed',
+    mutations: [
+      {
+        name: 'gates-become-additive-votes',
+        find: 'const composite = voteSum * gateProduct;',
+        replace: 'const composite = voteSum + (liveness * 0.20) + (timeline * 0.15);',
+      },
+      {
+        name: 'closed-gate-branch-removed',
+        find: 'const closedGate = gates.find((g) => g.factor <= CONFIG.gate_zero);',
+        replace: 'const closedGate = null;',
+      },
+    ],
+    sensitive: new Set([
+      'G1-liveness-zero-with-maximal-votes',
+      'G2-timeline-zero-with-maximal-votes',
+      'G3-gate-boundary-at-threshold',
+      'G4-gate-boundary-just-above-threshold',
+      'G5-two-partial-gates-multiply',
+    ]),
   },
   {
-    name: 'closed-gate-branch-removed',
-    find: 'const closedGate = gates.find((g) => g.factor <= CONFIG.gate_zero);',
-    replace: 'const closedGate = null;',
+    name: 'phantom-liveness',
+    description: 'unchecked-liveness guard reverted: a missing liveness source falls back to `|| SRC.record` and unchecked liveness no longer caps Apply',
+    mutations: [
+      {
+        name: 'missing-liveness-labeled-record',
+        find: 'const livenessSource = livenessMissing ? SRC.missing : (role.liveness.source || SRC.record);',
+        replace: 'const livenessSource = role.liveness?.source || SRC.record;',
+      },
+      {
+        name: 'unchecked-liveness-cap-removed',
+        find: 'const livenessUnchecked = livenessMissing || livenessSource === SRC.input;',
+        replace: 'const livenessUnchecked = false;',
+      },
+    ],
+    sensitive: new Set([
+      'G10-liveness-missing-never-apply',
+      'G11-liveness-your-input-never-apply',
+    ]),
   },
 ];
-
-// Cases whose assertions depend on gate semantics. The negative control is
-// meaningful only for these — G6/G9 do not exercise a closed or partial gate.
-const GATE_SENSITIVE = new Set([
-  'G1-liveness-zero-with-maximal-votes',
-  'G2-timeline-zero-with-maximal-votes',
-  'G3-gate-boundary-at-threshold',
-  'G4-gate-boundary-just-above-threshold',
-  'G5-two-partial-gates-multiply',
-]);
 
 const args = process.argv.slice(2);
 const flag = (f) => args.includes(f);
@@ -137,6 +167,15 @@ function checkCase(caseDef, got) {
     add('override_warning_present', present === e.override_warning_present,
       e.override_warning_present, present);
   }
+  if ('gate_source' in e) {
+    for (const [key, want] of Object.entries(e.gate_source)) {
+      const g = (got.trace?.gates || []).find((x) => x.factor === key);
+      add(`gate_source.${key}`, g?.source === want, want, g?.source);
+    }
+  }
+  if ('recommendation_not' in e)
+    add('recommendation_not', got.recommendation !== e.recommendation_not,
+      `not ${e.recommendation_not}`, got.recommendation);
   return checks;
 }
 
@@ -199,12 +238,12 @@ function configDrift(assumed, observed) {
   return rows;
 }
 
-// ── build the mutant scorer in a temp dir ───────────────────────────────────
-function buildMutant() {
+// ── build a mutant scorer in a temp dir ─────────────────────────────────────
+function buildMutant(mutations) {
   const src = fs.readFileSync(SCORER, 'utf8');
   let out = src;
   const applied = [];
-  for (const m of MUTATIONS) {
+  for (const m of mutations) {
     if (!out.includes(m.find)) { applied.push({ ...m, matched: false }); continue; }
     out = out.replace(m.find, m.replace);
     applied.push({ ...m, matched: true });
@@ -295,20 +334,24 @@ function main() {
   // ---- negative control ----
   let negative = null;
   if (DO_MUTATE) {
-    say('--- NEGATIVE CONTROL (mutated scorer: gates as additive votes) ---');
-    const mutant = buildMutant();
-    const unmatched = mutant.applied.filter((m) => !m.matched);
-    if (unmatched.length) {
-      say(`FAIL  mutation-drift               ${unmatched.length}/${MUTATIONS.length} mutation pattern(s) no longer match role-scorer.mjs:`);
-      for (const m of unmatched) say(`        ! ${m.name}: pattern not found — the scorer has changed and this harness's negative control is no longer valid`);
-      negative = { valid: false, applied: mutant.applied, caught: [], missed: [] };
-    } else {
-      say(`      mutation applied: ${mutant.applied.length}/${MUTATIONS.length} patterns matched (${mutant.applied.map((m) => m.name).join(', ')})`);
-      const mut = runScorer(mutant.path, roles, 'mutant');
+    negative = { mutants: [] };
+    for (const M of MUTANTS) {
+      say(`--- NEGATIVE CONTROL: ${M.name} (${M.description}) ---`);
+      const mutant = buildMutant(M.mutations);
+      const unmatched = mutant.applied.filter((m) => !m.matched);
+      if (unmatched.length) {
+        say(`FAIL  mutation-drift               ${unmatched.length}/${M.mutations.length} mutation pattern(s) no longer match role-scorer.mjs:`);
+        for (const m of unmatched) say(`        ! ${m.name}: pattern not found — the scorer has changed and this mutant is no longer valid`);
+        negative.mutants.push({ name: M.name, description: M.description, valid: false, applied: mutant.applied, caught: [], missed: [] });
+        say('');
+        continue;
+      }
+      say(`      mutation applied: ${mutant.applied.length}/${M.mutations.length} patterns matched (${mutant.applied.map((m) => m.name).join(', ')})`);
+      const mut = runScorer(mutant.path, roles, `mutant ${M.name}`);
       const mById = new Map(mut.scored.map((s) => [s.role_id, s]));
       const caught = [], missed = [];
       for (const c of cases) {
-        if (!GATE_SENSITIVE.has(c.case_id)) continue;
+        if (!M.sensitive.has(c.case_id)) continue;
         const got = mById.get(c.role.role_id);
         const checks = got ? checkCase(c, got) : [{ name: 'scored', pass: false }];
         const failedUnderMutation = checks.some((x) => !x.pass);
@@ -317,11 +360,11 @@ function main() {
         if (baselinePassed && failedUnderMutation) { caught.push(entry); say(`CAUGHT  ${c.case_id}  baseline PASS -> mutant FAIL (mutant composite ${got?.composite}, rec ${got?.recommendation})`); }
         else { missed.push(entry); say(`MISSED  ${c.case_id}  assertion did not discriminate (baseline pass ${Boolean(baselinePassed)}, mutant failed ${failedUnderMutation})`); }
       }
-      negative = { valid: true, applied: mutant.applied, caught, missed };
+      negative.mutants.push({ name: M.name, description: M.description, valid: true, applied: mutant.applied, caught, missed });
       say('');
-      say(`      negative control: ${caught.length}/${caught.length + missed.length} gate-sensitive assertions correctly failed under mutation`);
+      say(`      negative control ${M.name}: ${caught.length}/${caught.length + missed.length} sensitive assertions correctly failed under mutation`);
+      say('');
     }
-    say('');
   }
 
   // ---- summary ----
@@ -330,7 +373,9 @@ function main() {
   const structPassed = structural.filter((s) => s.pass).length;
   const structFailed = structural.length - structPassed;
   const warns = paired.filter((p) => p.severity === 'warn').length;
-  const negOk = !DO_MUTATE ? null : Boolean(negative?.valid && negative.missed.length === 0 && negative.caught.length > 0);
+  const mutantOk = (m) => m.valid && m.missed.length === 0 && m.caught.length > 0;
+  const negOk = !DO_MUTATE ? null : negative.mutants.every(mutantOk);
+  const caughtTotal = !DO_MUTATE ? 0 : negative.mutants.reduce((s, m) => s + m.caught.length, 0);
   const ok = baseFailed === 0 && structFailed === 0 && driftBad.length === 0 && (negOk !== false);
 
   say('=== SUMMARY ===');
@@ -338,7 +383,7 @@ function main() {
   say(`baseline cases    : ${basePassed} passed, ${baseFailed} failed  (of ${baseline.length})`);
   say(`structural checks : ${structPassed} passed, ${structFailed} failed  (of ${structural.length})`);
   say(`paired checks     : ${warns} warning(s)`);
-  say(`negative control  : ${negOk === null ? 'skipped (--no-mutate)' : negOk ? `PASS — mutation caught by ${negative.caught.length} assertion(s)` : 'FAIL — mutation not caught'}`);
+  say(`negative control  : ${negOk === null ? 'skipped (--no-mutate)' : negOk ? `PASS — ${negative.mutants.length}/${MUTANTS.length} mutants caught by ${caughtTotal} assertion(s)` : `FAIL — ${negative.mutants.filter((m) => !mutantOk(m)).map((m) => m.name).join(', ')} not caught or not valid`}`);
   say(`RESULT            : ${ok ? 'PASS' : 'FAIL'}`);
 
   // ---- artifacts ----
@@ -397,13 +442,17 @@ function main() {
   md.push('## Negative control');
   md.push('');
   if (!DO_MUTATE) md.push('_Skipped (`--no-mutate`)._ A run without the negative control cannot show that these assertions discriminate.');
-  else if (!negative?.valid) md.push('**FAIL — mutation patterns no longer match the scorer.** The negative control could not be constructed, so this run does not establish that the assertions discriminate. Treat the baseline PASSes with suspicion until the harness is updated to the scorer\'s current source.');
   else {
-    md.push(`Mutant: gates made additive (\`voteSum + liveness*0.20 + timeline*0.15\`) and the closed-gate branch removed. Written to an OS temp directory; **no repository file is modified**.`);
-    md.push('');
-    md.push('| Case | Baseline | Under mutation | Discriminates? |');
-    md.push('|---|---|---|---|');
-    for (const e of [...negative.caught, ...negative.missed]) md.push(`| ${e.case_id} | ${e.baseline_passed ? 'PASS' : 'FAIL'} | ${e.mutant_failed ? 'FAIL' : 'PASS'} (composite ${e.mutant_observed?.composite ?? '—'}, ${e.mutant_observed?.recommendation ?? '—'}) | ${e.baseline_passed && e.mutant_failed ? 'yes' : '**no**'} |`);
+    md.push('Each mutant is written to an OS temp directory; **no repository file is modified**.');
+    for (const m of negative.mutants) {
+      md.push('');
+      md.push(`### Mutant \`${m.name}\` — ${m.description}`);
+      md.push('');
+      if (!m.valid) { md.push('**FAIL — mutation patterns no longer match the scorer.** This mutant could not be constructed, so this run does not establish that its assertions discriminate. Treat the related baseline PASSes with suspicion until the harness is updated to the scorer\'s current source.'); continue; }
+      md.push('| Case | Baseline | Under mutation | Discriminates? |');
+      md.push('|---|---|---|---|');
+      for (const e of [...m.caught, ...m.missed]) md.push(`| ${e.case_id} | ${e.baseline_passed ? 'PASS' : 'FAIL'} | ${e.mutant_failed ? 'FAIL' : 'PASS'} (composite ${e.mutant_observed?.composite ?? '—'}, ${e.mutant_observed?.recommendation ?? '—'}) | ${e.baseline_passed && e.mutant_failed ? 'yes' : '**no**'} |`);
+    }
   }
   md.push('');
   md.push('## What this harness cannot verify');

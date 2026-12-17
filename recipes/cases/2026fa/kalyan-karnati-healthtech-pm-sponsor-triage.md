@@ -3,7 +3,7 @@ status: DRAFT
 todos_open: 2
 last_gate: null
 attestation: null
-recipe_version: 0.2.0
+recipe_version: 0.3.0
 ---
 
 # healthtech-pm-sponsor-triage — PM roles at health-tech companies
@@ -159,8 +159,8 @@ source_file, run_date
 
 ## Stop conditions
 
-- **Never omit the `liveness` object from `roles.json`.** `role-scorer.mjs` (line 88) defaults a missing factor to `1` and labels it `record`, so an unchecked posting is reported as checked: liveness `1 [record]` for a check that never ran is a number with no record behind it, a verified-data contract violation (card failure mode #5, Phantom liveness). If liveness was not run, write `{"factor": 1, "source": "your-input"}` and mark the decision TENTATIVE.
-- A role whose liveness was not checked is never reported as Apply, whatever its composite.
+- **Always write an explicit `liveness` object in `roles.json`.** Since 2026-12-16, `role-scorer.mjs` labels a missing liveness factor `missing` (not `record`) and caps a role whose liveness is `missing` or `your-input` at Consider, with the reason "liveness not checked". This is verified by gate-harness cases G10/G11 and the `phantom-liveness` negative-control mutant (`reports/kalyan-k-gate-harness-after-fix.txt`). The guard checks only the source label: a `liveness` object that says `record` is trusted whether or not a check ran. So write `record` only when `ats:liveness` (or the dated board-page fallback) actually ran. If it did not run, write `{"factor": 1, "source": "your-input"}` and mark the decision TENTATIVE (card failure mode #5, Phantom liveness).
+- A role whose liveness was not checked is never reported as Apply, whatever its composite (enforced by the scorer for `missing` / `your-input` liveness).
 - `keyword-health` rows enter the scorer only after a human confirms each one.
 - `not-in-top-titles` is never converted to an "Avoid" or 0 sponsorship.
 - `bls:local-wage` prints `missing .venv` or its `data/bls/local-wage/` inputs are absent → record `missing: inputs-not-ingested`; do not substitute the national median.
@@ -175,7 +175,7 @@ Students do not edit `logs/RUN_LOG.md` (CONTRIBUTING.md); entries go in per-stud
 ```markdown
 ## YYYY-MM-DD — healthtech-pm-sponsor-triage run <n>
 
-- **Recipe:** recipes/cases/2026fa/kalyan-karnati-healthtech-pm-sponsor-triage.md (v0.1.0, DRAFT)
+- **Recipe:** recipes/cases/2026fa/kalyan-karnati-healthtech-pm-sponsor-triage.md (v<recipe_version>, DRAFT)
 - **Inputs:** 80 Days CSV (rows scanned), soc_occupation_compact.csv, roles.json (n roles), run date
 - **Commands:** exact commands run, in order
 - **Outputs:** shortlist CSV, SOC candidate CSV, role-scores.md/json (paths)
