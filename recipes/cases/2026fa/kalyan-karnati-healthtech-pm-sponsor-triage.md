@@ -1,9 +1,9 @@
 ---
 status: DRAFT
-todos_open: 3
+todos_open: 2
 last_gate: null
 attestation: null
-recipe_version: 0.1.0
+recipe_version: 0.2.0
 ---
 
 # healthtech-pm-sponsor-triage — PM roles at health-tech companies
@@ -53,7 +53,7 @@ Do **not** use it for engineering or data-science roles; those titles dominate t
 
 | Proposal | Why it belongs | Status |
 |---|---|---|
-| **`pm_title_scan.py`** — two-lane health-tech filter + PM-title detection + SOC candidate table | No existing script answers "does this company sponsor PMs?" or catches health-tech companies filed under a technology category. | **prototype** at `scripts/contrib/2026fa/kalyan-karnati-pm-title-sponsor-scan/pm_title_scan.py`; ran once (see run log); not reviewed or adopted |
+| **`pm_title_scan.py`** — two-lane health-tech filter + PM-title detection + SOC candidate table | No existing script answers "does this company sponsor PMs?" or catches health-tech companies filed under a technology category. | **prototype** at `scripts/contrib/2026fa/kalyan-karnati-pm-title-sponsor-scan/pm_title_scan.py`; runs 1 and 3 (see run logs); importable functions, `--keyword-version v1\|v2\|v3`, 17 unit tests, keyword precision eval (`eval_keyword.py`); not adopted |
 | **Raw DOL LCA title lookup** — query every LCA filing for a company by `JOB_TITLE`, with `SOC_CODE` | `top_job_titles_sponsored` is a truncated list (216 of 352 shortlist rows list exactly one title). Only the full DOL disclosure file can confirm or refute PM sponsorship. | **not built; data not in repo**. [TODO: DATA] ingest DOL LCA disclosure file via an ingest script under `scripts/fetch/` |
 | **PM title → SOC crosswalk** | O*NET has no "Product Manager" occupation; employers file PMs under several codes. A shared, reviewed table would replace each student's guess. | **not built**. [TODO: DEFINE] crosswalk built from LCA `JOB_TITLE`→`SOC_CODE` counts once the raw file exists |
 
@@ -64,9 +64,9 @@ Each company/role stops at the first failed gate.
 | Gate | Test | Pass | Fail |
 |---|---|---|---|
 | G0 profile | Student supplies: target metros, OPT end date, sponsorship need. Timeline factor is set by the student. | continue | stop — no timeline factor is invented |
-| G1 lane | `industry` is a Form D health group (`Other Health Care`, `Biotechnology`, `Pharmaceuticals`, `Hospitals and Physicians`, `Health Insurance`) → `form-d-health` (`record`). Else if `industry` ∈ {`Other Technology`, `Computers`, `Other`} and name/website matches a health keyword → `keyword-health` (`model-inference`). | `form-d-health` continues; `keyword-health` waits for **human confirmation** that the company is health-tech | out of scope |
+| G1 lane | `industry` is a Form D health group (`Other Health Care`, `Biotechnology`, `Pharmaceuticals`, `Hospitals and Physicians`, `Health Insurance`) → `form-d-health` (`record`). Else if `industry` ∈ {`Other Technology`, `Computers`, `Other`} and name/website matches the v3 health keyword pattern (Workflow step 3) → `keyword-health` (`model-inference`). | `form-d-health` continues; `keyword-health` waits for **human confirmation** that the company is health-tech | out of scope |
 | G2 sponsorship record | `Total Approvals` > 0 | shortlist row | not on shortlist; the company is **Unknown, never Avoid** |
-| G3 PM evidence | A title in `top_job_titles_sponsored` matches `product (manager\|owner\|management\|lead)` | `pm-title-listed` | `not-in-top-titles` — a truncated list, **not** evidence the company never sponsored a PM |
+| G3 PM evidence | A title in `top_job_titles_sponsored` matches `product (manager\|owner\|management\|lead)`; under v3 also `head of product` and `associate product` | `pm-title-listed` | `not-in-top-titles` — a truncated list, **not** evidence the company never sponsored a PM |
 | G4 liveness | `npm run ats:liveness -- <url>` ran on the actual posting **on the company's own job board** (fallback when the script cannot run: open the company board page and record what it shows, with the date); result written as an explicit `liveness` object | factor from the check, source `record` | decision is **TENTATIVE and can never be Apply**; the `liveness` field is still written explicitly (see Stop conditions) |
 | G4b experience | Posting's required years of PM experience compared with the profile's | fit set from the comparison (`your-input`) | a role requiring more years than the profile has gets fit ≤ 0.3; it is not silently kept at a default |
 | G5 role quality | Human chooses the SOC code from the candidate table | record SOC + wage + pivot score with source | if no SOC is chosen, role quality stays empty; nothing is defaulted |
@@ -90,9 +90,34 @@ test -f data/80-days-to-stay/80-days-csv/mapped_student_employment_targets_v3.cs
 ```
 2. Run the scan (prototype, offline):
 ```bash
-python3 scripts/contrib/2026fa/kalyan-karnati-pm-title-sponsor-scan/pm_title_scan.py --run-date YYYY-MM-DD --max-funding-age-days 730 --out-dir course/2026fa/submissions/kalyan-karnati/run-YYYY-MM-DD
+python3 scripts/contrib/2026fa/kalyan-karnati-pm-title-sponsor-scan/pm_title_scan.py --run-date YYYY-MM-DD --max-funding-age-days 730 --keyword-version v3 --out-dir course/2026fa/submissions/kalyan-karnati/run-YYYY-MM-DD
 ```
-3. **Stop.** Human reviews every `keyword-health` row and rejects false matches with evidence (website domain, sponsored titles). [TODO: DEFINE] the keyword regex matches "media" via "med" (10 of 12 false matches in run 1); proposed fix `\bmed(ical)?\b|health|clinic|patient|thera|pharm`, and widen the PM regex to include "head of product" and "associate product".
+   Always pass `--keyword-version v3`. The CLI default is v1 (run-1 behavior), kept only for backward compatibility.
+3. **Stop.** Human reviews every `keyword-health` row and rejects false matches with evidence (website domain, sponsored titles). This review is still required under v3, which has a known false match.
+
+   **Keyword pattern (DEFINE, closed 2026-12-15 — v3):**
+   - Health keyword: `\bmed(ical)?\b|health|clinic|patient|thera|pharm|\bbio|\brx\b|care\b`
+   - PM title: `product\s+(manager|owner|management|lead)|head\s+of\s+product|associate\s+product`
+   - Reasoning: whole-word matching removes v1's "media" / "-rx" / "-med" false matches, and keeping `bio`, `rx` and `care` recovers 13 of the 17 labeled health companies the stricter v2 dropped.
+
+   Precision on the 64 keyword-health companies with an H-1B record that v1 matched in run 1. Labels were reviewed by Kalyan Karnati on 2026-12-15: 50 health, 14 not-health. Sources: `reports/kalyan-k-keyword-eval-2026-12-15.md`, `logs/runs/2026fa-kalyan-karnati-3.md`.
+
+   | Version | Matched | True positives | False positives | Precision | Labeled-health not matched |
+   |---|---|---|---|---|---|
+   | v1 | 64 | 50 | 14 | 0.781 | 0/50 |
+   | v2 | 33 | 33 | 0 | 1.000 | 17/50 |
+   | v3 | 47 | 46 | 1 (PIVOT BIO) | 0.979 | 4/50 |
+
+   Limitations:
+   - This measures precision only. Recall is **not** measured: health companies no pattern matched were never labeled.
+   - v3 still misses keywords hidden inside longer words (CAREDOX, MEETCAREGIVERS, LEVITASBIO, AVAIL MEDSYSTEMS).
+   - The v3 PM-title pattern is not evaluated against labels.
+
+   Re-check after any pattern or label change:
+```bash
+python -m unittest discover -s scripts/contrib/2026fa/kalyan-karnati-pm-title-sponsor-scan -v
+python scripts/contrib/2026fa/kalyan-karnati-pm-title-sponsor-scan/eval_keyword.py --run-date YYYY-MM-DD
+```
 4. Human reads `pm-soc-candidates.csv` and records a chosen SOC per role.
 5. For each kept company, find the PM posting on the company's own board (not an aggregator copy) and run `npm run ats:liveness -- <job-url>`. Record the posting's required years of experience and posted pay.
 6. Build `roles.json` with **explicit** `liveness` and `timeline` objects, then:
@@ -126,7 +151,7 @@ source_file, run_date
 
 **Cannot verify:**
 - Whether a company **never** sponsored a PM. The title list is truncated, and there are no SOC codes in the 80 Days data.
-- Whether a `keyword-health` company is actually health-tech. A keyword match is inference.
+- Whether a `keyword-health` company is actually health-tech. A keyword match is inference. Keyword precision is measured on 64 labeled companies; recall is not.
 - Which SOC code an employer will file a PM role under. That is a human judgment until a crosswalk exists.
 - Whether the company sponsors **now**, for **this** team. The record is retrospective (Ch. 7).
 - Whether the posting is live, unless `ats:liveness` actually ran.
@@ -134,13 +159,14 @@ source_file, run_date
 
 ## Stop conditions
 
-- **Never omit the `liveness` object from `roles.json`.** `role-scorer.mjs` (line 83) defaults a missing factor to `1` and labels it `record`, so an unchecked posting is reported as checked. If liveness was not run, write `{"factor": 1, "source": "your-input"}` and mark the decision TENTATIVE.
+- **Never omit the `liveness` object from `roles.json`.** `role-scorer.mjs` (line 88) defaults a missing factor to `1` and labels it `record`, so an unchecked posting is reported as checked: liveness `1 [record]` for a check that never ran is a number with no record behind it, a verified-data contract violation (card failure mode #5, Phantom liveness). If liveness was not run, write `{"factor": 1, "source": "your-input"}` and mark the decision TENTATIVE.
 - A role whose liveness was not checked is never reported as Apply, whatever its composite.
 - `keyword-health` rows enter the scorer only after a human confirms each one.
 - `not-in-top-titles` is never converted to an "Avoid" or 0 sponsorship.
 - `bls:local-wage` prints `missing .venv` or its `data/bls/local-wage/` inputs are absent → record `missing: inputs-not-ingested`; do not substitute the national median.
 - Do not pick a SOC code for the student; present the candidate table.
 - Skip rate below 50% → flag "check the inputs", as the scorer does; do not tune the tier rule mid-run to raise it.
+- **Drift.** The v3 keyword precision (0.979) and the 64 reviewed labels belong to the 80 Days snapshot used on 2026-12-15. After any refresh of the 80 Days data, stop before scoring: re-run the unit tests and `eval_keyword.py`, and update this recipe and the card in the same commit. Until that re-check is done, report keyword precision as unmeasured for the new snapshot (card failure mode #9).
 
 ## Logging template — `logs/runs/2026fa-kalyan-karnati-<n>.md`
 

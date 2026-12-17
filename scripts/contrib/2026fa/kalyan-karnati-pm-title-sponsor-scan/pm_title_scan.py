@@ -21,8 +21,18 @@ PM evidence per row:
   not-in-top-titles no PM title in the list. NOT evidence the company never
                     sponsored a PM: the field is a truncated "top titles" list.
 
+Keyword versions (--keyword-version, default v1 = run-1 behavior):
+  v1  health keyword  health|care|med|clinic|...|bio  (matches "media" via "med")
+      PM title        product (manager|owner|management|lead)
+  v2  health keyword  \bmed(ical)?\b|health|clinic|patient|thera|pharm
+      PM title        v1 + "head of product" + "associate product"
+  v3  health keyword  v2 + \bbio|\brx\b|care\b  (still no bare "med")
+      PM title        same as v2
+
+Importable: classify_lane(), health_keyword_match(), is_pm_title(), titles().
+
 Usage:
-  python3 pm_title_scan.py --run-date 2026-10-09 --out-dir <dir>
+  python3 pm_title_scan.py --run-date 2026-10-09 --out-dir <dir> [--keyword-version v1|v2|v3]
 """
 import argparse, ast, csv, re, sys
 from datetime import date
@@ -35,8 +45,19 @@ SOC = ROOT / "data/bls/compact/soc_occupation_compact.csv"
 HEALTH_GROUPS = {"Other Health Care", "Biotechnology", "Pharmaceuticals",
                  "Hospitals and Physicians", "Health Insurance"}
 KEYWORD_GROUPS = {"Other Technology", "Computers", "Other"}
-HEALTH_KW = re.compile(r"health|care|med|clinic|patient|thera|pharm|\brx\b|rx\b|diagnos|hospital|bio", re.I)
-PM_TITLE = re.compile(r"product\s+(manager|owner|management|lead)", re.I)
+HEALTH_KW_PATTERNS = {
+    "v1": re.compile(r"health|care|med|clinic|patient|thera|pharm|\brx\b|rx\b|diagnos|hospital|bio", re.I),
+    "v2": re.compile(r"\bmed(ical)?\b|health|clinic|patient|thera|pharm", re.I),
+    "v3": re.compile(r"\bmed(ical)?\b|health|clinic|patient|thera|pharm|\bbio|\brx\b|care\b", re.I),
+}
+PM_TITLE_PATTERNS = {
+    "v1": re.compile(r"product\s+(manager|owner|management|lead)", re.I),
+    "v2": re.compile(r"product\s+(manager|owner|management|lead)|head\s+of\s+product|associate\s+product", re.I),
+}
+PM_TITLE_PATTERNS["v3"] = PM_TITLE_PATTERNS["v2"]
+KEYWORD_VERSIONS = tuple(HEALTH_KW_PATTERNS)
+HEALTH_KW = HEALTH_KW_PATTERNS["v1"]   # run-1 names, kept for compatibility
+PM_TITLE = PM_TITLE_PATTERNS["v1"]
 # Candidate SOC codes a PM role may be filed under. This list is a HUMAN JUDGMENT
 # (O*NET has no "Product Manager" occupation) and is printed as such.
 PM_SOC_CANDIDATES = ["11-2021.00", "11-3021.00", "11-9111.00", "13-1111.00",
@@ -51,12 +72,31 @@ def titles(cell):
     except Exception:
         return [cell.strip()]
 
+def health_keyword_match(text, version="v1"):
+    """True if text (company name or website) matches the health keyword pattern."""
+    return bool(HEALTH_KW_PATTERNS[version].search(text or ""))
+
+def classify_lane(industry, name, website, version="v1"):
+    """Return (lane, lane_source), or None if the company is out of scope (gate G1)."""
+    ind = (industry or "").strip()
+    if ind in HEALTH_GROUPS:
+        return "form-d-health", "record"
+    if ind in KEYWORD_GROUPS and (health_keyword_match(name, version) or health_keyword_match(website, version)):
+        return "keyword-health", "model-inference"
+    return None
+
+def is_pm_title(title, version="v1"):
+    """True if a sponsored job title is a product-management title (gate G3)."""
+    return bool(PM_TITLE_PATTERNS[version].search(title or ""))
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--run-date", required=True)
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--max-funding-age-days", type=int, default=None,
                     help="optional: mark rows whose latest Form D is older than N days")
+    ap.add_argument("--keyword-version", choices=KEYWORD_VERSIONS, default="v1",
+                    help="health-keyword and PM-title patterns (default v1 = run-1 behavior)")
     a = ap.parse_args()
     run = date.fromisoformat(a.run_date)
     out = Path(a.out_dir); out.mkdir(parents=True, exist_ok=True)
@@ -70,19 +110,17 @@ def main():
             audit["total"] += 1
             ind = (r.get("industry") or "").strip()
             name, web = r.get("company_name") or "", r.get("website") or ""
-            if ind in HEALTH_GROUPS:
-                lane, lane_src = "form-d-health", "record"
-            elif ind in KEYWORD_GROUPS and (HEALTH_KW.search(name) or HEALTH_KW.search(web)):
-                lane, lane_src = "keyword-health", "model-inference"
-            else:
+            lane_hit = classify_lane(ind, name, web, a.keyword_version)
+            if lane_hit is None:
                 continue
+            lane, lane_src = lane_hit
             audit[lane] += 1
             appr = r.get("Total Approvals") or ""
             if appr == "" or float(appr) <= 0:
                 continue                      # no sponsorship record -> not on this list
             audit["h1b_record"][lane] += 1
             tl = titles(r.get("top_job_titles_sponsored"))
-            pm = [t for t in tl if PM_TITLE.search(t)]
+            pm = [t for t in tl if is_pm_title(t, a.keyword_version)]
             if len(tl) == 1:
                 audit["list_len_1"] += 1
             fd = r.get("latest_funding_date") or ""

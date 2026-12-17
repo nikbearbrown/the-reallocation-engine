@@ -18,17 +18,24 @@ Answer: *which health-tech companies have a public record of sponsoring H-1B wor
 ## What it cannot verify
 
 - That a company never sponsored a PM. The title list is short and there are no occupation codes in this data.
-- That a company found by keyword is really a health company.
+- That a company found by keyword is really a health company. How often the keyword is right was measured on 64 labeled companies; how many health companies it misses was not.
 - Which occupation code the employer will file your role under.
 - Whether they sponsor now, for this team, or whether the posting is still open (unless the liveness check ran).
 - What this employer will pay you.
 
 ## Annotated commands
 
-Scan (offline; writes the shortlist and the SOC candidate table):
+Scan (offline; writes the shortlist and the SOC candidate table). Always pass `--keyword-version v3`, the measured pattern; without it the scan uses the original v1 pattern. Use a new run folder so earlier runs are not overwritten:
 
 ```bash
-python3 scripts/contrib/2026fa/kalyan-karnati-pm-title-sponsor-scan/pm_title_scan.py --run-date 2026-10-09 --max-funding-age-days 730 --out-dir course/2026fa/submissions/kalyan-karnati/run-2026-10-09
+python3 scripts/contrib/2026fa/kalyan-karnati-pm-title-sponsor-scan/pm_title_scan.py --run-date YYYY-MM-DD --max-funding-age-days 730 --keyword-version v3 --out-dir course/2026fa/submissions/kalyan-karnati/run-YYYY-MM-DD
+```
+
+Check the keyword patterns (offline; unit tests, then precision of v1/v2/v3 against the reviewed labels; writes a report under `reports/`):
+
+```bash
+python -m unittest discover -s scripts/contrib/2026fa/kalyan-karnati-pm-title-sponsor-scan -v
+python scripts/contrib/2026fa/kalyan-karnati-pm-title-sponsor-scan/eval_keyword.py --run-date YYYY-MM-DD
 ```
 
 Liveness for each kept posting (needs `npm install` and internet):
@@ -52,9 +59,11 @@ npm run score -- course/2026fa/submissions/kalyan-karnati/run-2026-10-09/roles.j
 ## Named failure modes
 
 1. **Category miss.** Health-tech software companies often register under "Other Technology." A health-only filter drops them silently. Mitigation: the keyword lane, labeled as inference.
-2. **Keyword noise.** "med" matches "media". In run 1, 12 of 64 keyword rows were not health companies (10 of them "media" names). Mitigation: human review before scoring; tighten the regex.
-3. **Truncated-title demotion.** A large sponsor whose PM filings are not in its short title list looks weaker than a small company that happens to list one PM. Mitigation: `not-in-top-titles` is never Avoid; the raw LCA lookup is the real fix.
-4. **Phantom liveness.** The scorer treats a missing liveness field as "checked." Mitigation: always write it explicitly.
-5. **SOC choice drives wage.** The same PM job can map to codes whose national medians differ by about $70K. Mitigation: the student chooses and records the code; nothing is defaulted.
-6. **Seniority mismatch.** Every PM title in the sponsorship data is senior, and live postings often require 3+ years. An early-career PM can score well on sponsorship and still be unqualified. Mitigation: the experience gate.
-7. **Stale aggregator copies.** Job aggregators kept copies of removed roles. Mitigation: check only the company's own board.
+2. **Keyword noise.** "med" matches "media". The original pattern (v1) matched 64 sponsoring companies, and on the labels reviewed 2026-12-15, 14 were not health companies (precision 0.781). The recommended pattern (v3) matched 47 with one false match: Pivot Bio, a crop-microbe company (precision 0.979). Source: `reports/kalyan-k-keyword-eval-2026-12-15.md`. Mitigation: run with `--keyword-version v3`; a person still reviews every keyword row before scoring.
+3. **Keywords hidden inside longer words.** v3 matches whole words only, which is what removes "media". The same rule misses health words buried inside a longer name: CareDox, MeetCaregivers, LevitasBio and Avail MedSystems, 4 of 50 labeled health companies. Health companies outside the 64 labeled ones are not counted at all, so the true miss rate is unknown. Mitigation: human review; a future hand-labeled sample of companies no pattern matched.
+4. **Truncated-title demotion.** A large sponsor whose PM filings are not in its short title list looks weaker than a small company that happens to list one PM. Mitigation: `not-in-top-titles` is never Avoid; the raw LCA lookup is the real fix.
+5. **Phantom liveness (contract violation).** The scorer treats a missing liveness field as "checked." It prints liveness `1 [record]` for a check that never ran, which is a number with no record behind it: a verified-data contract violation. Mitigation: always write it explicitly.
+6. **SOC choice drives wage.** The same PM job can map to codes whose national medians differ by about $70K. Mitigation: the student chooses and records the code; nothing is defaulted.
+7. **Seniority mismatch.** Every PM title in the sponsorship data is senior, and live postings often require 3+ years. An early-career PM can score well on sponsorship and still be unqualified. Mitigation: the experience gate.
+8. **Stale aggregator copies.** Job aggregators kept copies of removed roles. Mitigation: check only the company's own board.
+9. **Drift.** The v3 precision (0.979) was measured on the 80 Days data snapshot used on 2026-12-15. When that data is refreshed, the keyword precision and the 64-row labels can go stale silently, and the recipe and card can fall out of step with the code. Mitigation: re-run `eval_keyword.py` after any data refresh and update recipe and card in the same commit.
