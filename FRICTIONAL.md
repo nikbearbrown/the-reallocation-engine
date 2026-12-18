@@ -90,3 +90,14 @@ Tracing every number back to a file exposed problems in my own documents:
 
 ### Decisions
 Excluded course/, modes/, log 1, my local Claude settings and the large data CSVs from this PR. Log 1 and course/ record which real companies I was targeting, which is personal job-search activity. Signed the attestation after reading it.
+
+## 2026-12-18 — session 6: README, fork cleanup, audit attempt
+
+### README and clean-clone test
+Wrote the contribution README (scripts/contrib/.../README.md): what it is, how to run it, how I validated it, why I made my decisions. Tested the commands in a fresh clone of my fork: 17 unit tests passed and the gate harness passed 12/12 with both mutants caught. The test also showed Windows needs `git clone -c core.longpaths=true`, now in the README. My disk was full during the test (0 bytes free); freed space by deleting old installers.
+
+### Removed my personal files from my fork's public main
+My Setup Exercise required search/resume.json, profile.yml and gaps.md in my fork's main branch. Once that assignment was graded, I reset main to upstream and force-pushed, so those files are no longer in my fork's branches or history. Kept a local-only backup branch.
+
+### Frictional audit does not run on Windows
+The instructor's audit tool crashed on Windows (os.O_DIRECTORY doesn't exist there). A local patch let it write its report, but the same Linux-only flags block it from reading folders, so most checks came back "Blocked," including commit history and this file. Only 5 artifact checks ran. I did not patch the checks themselves, since that would change the audit's findings. Report kept at Downloads/frictional-report-1 (not committed). The audit needs WSL, macOS or Linux for a real result.
