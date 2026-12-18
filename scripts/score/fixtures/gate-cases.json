@@ -210,6 +210,47 @@
         "recommendation": "Apply",
         "why": "voteSum = 0.5·0.35 + 0.5·0.30 + 1.0·0.0 = 0.325 — identical to G9a because role_quality carries weight 0.0. Expected given CONFIG, and reported as a structural finding, not a failure."
       }
+    },
+    {
+      "case_id": "G10-liveness-missing-never-apply",
+      "tests": "A role with NO liveness field is labeled 'missing' (not 'record') and is never Apply. A factor with no check behind it is not evidence.",
+      "chapter": 11,
+      "role": {
+        "role_id": "FIXTURE-G10",
+        "company": "Fixture Juliet (synthetic)",
+        "title": "Synthetic Test Role",
+        "sponsorship": { "p": 0.9, "tier": "proven", "source": "record" },
+        "fit": { "p": 0.8, "source": "model-judgment" },
+        "timeline": { "factor": 1.0, "source": "your-input" }
+      },
+      "expect": {
+        "composite": 0.555,
+        "gate_source": { "liveness": "missing" },
+        "recommendation_not": "Apply",
+        "reason_contains": "liveness not checked",
+        "why": "Same votes as G6 (voteSum 0.555), liveness omitted. The arithmetic keeps factor 1 (0.555 × 1 × 1 = 0.555), but the trace must say 'missing', and an unchecked posting is capped at Consider."
+      }
+    },
+    {
+      "case_id": "G11-liveness-your-input-never-apply",
+      "tests": "Liveness supplied as {factor 1, source your-input} (the recipe's placeholder when the check could not run) is unchecked and is never Apply.",
+      "chapter": 11,
+      "role": {
+        "role_id": "FIXTURE-G11",
+        "company": "Fixture Kilo (synthetic)",
+        "title": "Synthetic Test Role",
+        "sponsorship": { "p": 0.9, "tier": "proven", "source": "record" },
+        "fit": { "p": 0.8, "source": "model-judgment" },
+        "liveness": { "factor": 1.0, "source": "your-input" },
+        "timeline": { "factor": 1.0, "source": "your-input" }
+      },
+      "expect": {
+        "composite": 0.555,
+        "gate_source": { "liveness": "your-input" },
+        "recommendation_not": "Apply",
+        "reason_contains": "liveness not checked",
+        "why": "Same votes as G6 (voteSum 0.555 × 1 × 1). A self-reported liveness factor is not a record of a check, so the role is capped at Consider."
+      }
     }
   ],
   "paired_checks": [

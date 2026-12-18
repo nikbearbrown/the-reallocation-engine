@@ -1,0 +1,107 @@
+﻿=== ETHICS GATE: privacy (2026-12-18) ===
+--- npm run doctor ---
+
+> the-reallocation-engine@1.0.0 doctor
+> node scripts/doctor.mjs
+
+RECIPE DOCTOR ΓÇö The Reallocation Engine
+==========================================
+
+ENVIRONMENT (required)
+  Γ£ô node       v20.20.2
+  Γ£ô python3    Python 3.12.6
+
+ENVIRONMENT (optional ΓÇö features degrade without these)
+  ΓÇö pandoc     not found (resume/PDF rendering)
+  ΓÇö libreoffice not found (PDF fallback)
+  Γ£ô playwright installed
+
+RUNNABLE COMMANDS (npm script ΓåÆ target file present?)
+  Γ£ô verify         scripts/conformance.mjs
+  Γ£ô manifest-check scripts/manifest-check.mjs
+  Γ£ô eval:score     scripts/eval/score-run.mjs
+  Γ£ô eval:report    scripts/eval/report.mjs
+  Γ£ô doctor         scripts/doctor.mjs
+  Γ£ô bls:local-wage scripts/bls/local-wage-adjustment.py
+  Γ£ô build-instructions scripts/build-instructions.mjs
+  Γ£ô to-markdown    scripts/to-markdown.mjs
+  Γ£ô score          scripts/score/role-scorer.mjs
+  Γ£ô score:gates    scripts/score/gate-harness.mjs
+  Γ£ô ats:dedup      scripts/ats/dedup-tracker.mjs
+  Γ£ô ats:liveness   scripts/ats/check-liveness.mjs
+  Γ£ô ats:merge      scripts/ats/merge-tracker.mjs
+  Γ£ô ats:normalize  scripts/ats/normalize-statuses.mjs
+  Γ£ô ats:scan       scripts/ats/scan.mjs
+  Γ£ô ats:verify     scripts/ats/verify-pipeline.mjs
+  Γ£ô resumes:pdf    scripts/resumes/generate-pdf.mjs
+  Γ£ô svg-to-png     scripts/svg-to-png.mjs
+  Γ£ô audit:layout   scripts/svg-layout-audit.mjs
+  Γ£ô postsvg-to-png scripts/svg-layout-audit.mjs
+  Γ£ô skill-demand   scripts/score/skill-demand-monitor.mjs
+  Γ£ô skill-demand:test scripts/score/skill-demand-monitor.test.mjs
+  Γ£ô fetch-postings scripts/ats/fetch-real-postings.py
+  Γ£ô pii-scan       scripts/pii-scan.mjs
+
+DOMAIN DIRECTORIES
+  Γ£ô data/sec
+  Γ£ô data/bls
+  Γ£ô data/ats
+  Γ£ô data/80-days-to-stay
+  Γ£ô scripts/sec
+  Γ£ô scripts/bls
+  Γ£ô scripts/ats
+  Γ£ô scripts/resumes
+
+PRIVACY (no personal data committed)
+  Γ£ô no private/PII paths are tracked
+
+RECIPES (39)
+  with lifecycle frontmatter: 39   missing: 0
+  by status: DRAFT 30 ┬╖ RUNNABLE-LIVE 2 ┬╖ RUNNABLE-SAMPLE 6 ┬╖ RUNNABLE-LIVE  # DRAFT | SPECIFIED | RUNNABLE-SAMPLE | RUNNABLE-LIVE | VERIFIED 1
+  open TODOs: 347 declared (in frontmatter) ┬╖ 347 [TODO markers in bodies
+
+SUMMARY
+  environment: Γ£ô runnable
+  recipes: 39/39 carry lifecycle frontmatter ΓÇö all tracked
+  next: continue
+--- npm run pii-scan ---
+
+> the-reallocation-engine@1.0.0 pii-scan
+> node scripts/pii-scan.mjs
+
+pii-scan: 4 finding(s) ΓÇö see DATA_CONTRACT.md ┬ºZero-Conditions
+
+  [email] assignments/submissions/ethangomes14/TEST-REPORT.md ΓÇö i@izs.me
+  [email] course/2026fa/submissions/ethangomes14/TEST-REPORT.md ΓÇö i@izs.me
+  [email] course/2026fa/submissions/jayant-majji-14/TEST-REPORT.md ΓÇö i@izs.me
+  [email] package-lock.json ΓÇö i@izs.me
+
+If a finding is a false positive (fictional data outside the sanctioned dirs),
+move it under search/examples/ or resumes/ rather than allowlisting it here.
+--- secret scan: tracked files (file:count) ---
+archive/data-notes/All_A.md:2
+git grep exit: 0 (1 = no matches)
+--- secret scan: untracked files ---
+archive/data-notes/All_A.md:2
+reports/kalyan-k-attestation.md:1
+git grep exit: 0 (1 = no matches)
+--- tracked files under private/ and data/ats/ ---
+data/ats/portals.example.yml
+private/.gitkeep
+private/README.md
+--- git status ---
+?? .claude/settings.local.json
+?? course/2026fa/submissions/kalyan-karnati/
+?? data/80-days-to-stay/data/SEC_DOL_H1b_data_mapped.csv
+?? data/80-days-to-stay/data/SEC_data_flattend.csv
+?? logs/runs/2026fa-kalyan-karnati-1.md
+?? modes/
+?? reports/kalyan-k-attestation.md
+?? reports/kalyan-k-ethics-gate-2026-12-18.txt
+?? reports/kalyan-k-scan-v1-2026-12-18.txt
+?? reports/kalyan-k-scan-v2-2026-12-18.txt
+?? reports/kalyan-k-scan-v3-2026-12-18.txt
+?? reports/kalyan-k-unittest-2026-12-18.txt
+--- personal paths ignored? (added 2026-12-18) ---
+.gitignore:50:resume.json	search/resume.json
+.gitignore:16:.env	.env

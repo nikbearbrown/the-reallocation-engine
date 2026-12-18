@@ -1,0 +1,7 @@
+﻿companies scanned: 30369
+form-d-health: in-lane 4745 | with H-1B record 288 | PM title listed 6
+keyword-health: in-lane 502 | with H-1B record 33 | PM title listed 1
+shortlist rows (H-1B record, either lane): 321
+rows whose top-titles list has exactly 1 title: 201/321
+O*NET compact rows whose title/alternate-title sample contains 'product manager': 2
+wrote output\kalyan-k-scan-v2\healthtech-pm-shortlist.csv and output\kalyan-k-scan-v2\pm-soc-candidates.csv
