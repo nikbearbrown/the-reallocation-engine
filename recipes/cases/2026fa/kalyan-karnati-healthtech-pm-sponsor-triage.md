@@ -3,7 +3,7 @@ status: DRAFT
 todos_open: 2
 last_gate: null
 attestation: null
-recipe_version: 0.4.0
+recipe_version: 0.4.1
 ---
 
 # healthtech-pm-sponsor-triage — PM roles at health-tech companies
@@ -14,7 +14,7 @@ recipe_version: 0.4.0
 
 **Why read it:** the engine's usual sponsorship check answers "does this company sponsor anyone?" A PM needs "does this company sponsor *product managers*?", and the public record answers that badly. Product management has no occupation code of its own, sponsorship titles are stored as a short "top titles" list, and many health-tech companies register their funding under a technology category instead of a health one. Each gap quietly removes good employers or promotes weak ones.
 
-**What it found on its first run:** of 352 health-related companies with sponsorship records, only 9 list a product-management title, and all of those titles are senior. A filter on the official health industry categories would have dropped 64 sponsoring companies filed under technology, including several well-known digital-health employers. The one entry-level PM posting found at a shortlisted company had closed. The scorer reported "posting checked" for postings nobody checked, and ranked unchecked roles above checked ones. The recipe adds gates for each.
+**What it found on its first run:** of 352 health-related companies with sponsorship records, only 9 list a product-management title; 6 of those 9 list a Senior or Director title, and Nimble Rx, CipherHealth and Castle Biosciences do not. A filter on the official health industry categories would have dropped 64 sponsoring companies filed under technology or "Other" categories, including Cohere Health and Hinge Health. The one entry-level PM posting found at a shortlisted company had closed (manual observation on 2026-10-09, page not saved). The scorer reported "posting checked" for postings nobody checked, and ranked unchecked roles above checked ones. The recipe adds gates for each.
 
 Two customers: this file is for the agent; `recipes/cases/2026fa/kalyan-karnati-healthtech-pm-sponsor-triage.card.md` is for the human.
 

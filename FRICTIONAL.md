@@ -73,3 +73,20 @@ The sponsorship gate and input range checks are proposed, not built. Each should
 
 ### Small quirk
 One summary line in the run file shows garbled symbols because Windows PowerShell 5.1 mangled ✓ → ·. The numbers are intact.
+
+## 2026-12-18 — session 5: attestation and ethics gate
+
+### What the attestation found
+Tracing every number back to a file exposed problems in my own documents:
+* My card and recipe said "every PM title in the sponsorship data is senior." The data says otherwise: 6 of 9 list a Senior or Director title; Nimble Rx, CipherHealth and Castle Biosciences do not. Corrected (recipe v0.4.1).
+* Several numbers had no saved file behind them: the v2/v3 scan counts and the 17-test pass. I re-ran both and saved the output in reports/.
+* Job-page details for Cohere and Hinge were labeled `record`, but I only viewed the pages and never saved them. Relabeled as "manual observation, page not saved."
+* "6 out of sync errors" from session 1 can't be re-created because I fixed the cause; labeled as seen in my terminal, not saved.
+
+### Ethics gate (reports/kalyan-k-ethics-gate-2026-12-18.txt)
+* doctor: no private paths tracked. pii-scan: 4 findings, all a public npm author email in package-lock.json and other students' files, none in mine.
+* Secret scan: the only matches were a placeholder and code reading an environment variable in a pre-existing upstream file, plus my own attestation listing the search patterns. I checked each line myself. No real keys.
+* search/resume.json and .env are ignored. private/ and data/ats/ are not ignored on upstream main, a pre-existing gap; they only hold scaffolding. Marked partial rather than ticking it.
+
+### Decisions
+Excluded course/, modes/, log 1, my local Claude settings and the large data CSVs from this PR. Log 1 and course/ record which real companies I was targeting, which is personal job-search activity. Signed the attestation after reading it.
