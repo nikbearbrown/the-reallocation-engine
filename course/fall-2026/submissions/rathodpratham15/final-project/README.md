@@ -19,7 +19,7 @@ reproduce any of that content itself.
 - **Live deployment:** https://opt-sponsorship-triage.pratham.click
 - **Pull request:** https://github.com/rathodpratham15/opt-sponsorship-triage/pull/1
   ("Add portfolio piece: employer-facing case study" — merged)
-- **Final commit hash:** `6850686d9591b3525fdbe73c8029dc4785cb0d87`
+- **Final commit hash:** `e896fc8ab07dd23843903538ab166327c662dffb`
 - **Portfolio piece:** https://github.com/rathodpratham15/opt-sponsorship-triage/blob/main/PORTFOLIO.md
 - **Explainer video:** https://youtu.be/r8nS93mPWYY
 
