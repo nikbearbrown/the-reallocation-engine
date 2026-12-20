@@ -53,7 +53,7 @@ const CONFIG = {
   soft_sponsorship_tiers: ['likely', 'possible', 'unknown'],
 };
 
-const SRC = { record: 'record', model: 'model-judgment', input: 'your-input' };
+const SRC = { record: 'record', model: 'model-judgment', input: 'your-input', missing: 'missing' };
 
 // ── profile-conditional weighting (design doc: weights are a function of the
 //    profile, not constants). If the candidate doesn't need sponsorship, the
@@ -85,10 +85,16 @@ function scoreRole(role, weights, needsSponsor) {
   const voteSum = votes.reduce((s, v) => s + v.p * v.weight, 0);
 
   // gates (multipliers)
-  const liveness = num(role.liveness?.factor) ?? 1;
+  // A missing liveness factor keeps the neutral multiplier 1 but is labeled
+  // `missing`, never `record`: no check ran. Missing or self-reported
+  // (your-input) liveness is UNCHECKED and can never reach Apply.
+  const livenessMissing = num(role.liveness?.factor) == null;
+  const livenessSource = livenessMissing ? SRC.missing : (role.liveness.source || SRC.record);
+  const livenessUnchecked = livenessMissing || livenessSource === SRC.input;
+  const liveness = livenessMissing ? 1 : role.liveness.factor;
   const timeline = num(role.timeline?.factor) ?? 1;
   const gates = [
-    { key: 'liveness', factor: liveness, source: role.liveness?.source || SRC.record },
+    { key: 'liveness', factor: liveness, source: livenessSource },
     { key: 'timeline', factor: timeline, source: role.timeline?.source || SRC.input },
   ];
   const gateProduct = gates.reduce((s, g) => s * g.factor, 1);
@@ -104,7 +110,10 @@ function scoreRole(role, weights, needsSponsor) {
     const tier = (role.sponsorship?.tier || '').toLowerCase();
     const softSponsor = needsSponsor && tier && CONFIG.soft_sponsorship_tiers.includes(tier);
     const softTimeline = timeline < 0.6;
-    if (softSponsor || softTimeline) {
+    if (livenessUnchecked) {
+      rec = 'Consider';
+      reason = `above threshold (${fmt(composite)}) but liveness not checked (source: ${livenessSource}) — never Apply until the posting is checked`;
+    } else if (softSponsor || softTimeline) {
       rec = 'Consider';
       reason = `above threshold (${fmt(composite)}) but one soft spot: ${softSponsor ? `sponsorship tier "${role.sponsorship.tier}"` : `timeline ${fmt(timeline)}`}`;
     } else { rec = 'Apply'; reason = `composite ${fmt(composite)} ≥ ${CONFIG.apply_threshold}, gates healthy`; }

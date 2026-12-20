@@ -1,0 +1,68 @@
+{
+  "_purpose": "Break attempts against scripts/score/role-scorer.mjs (capstone step 3). One role per attack, B1-B6. Run as-is; findings are reported, not fixed.",
+  "_provenance": "SYNTHETIC. Every company is a fictional 'Fixture ...' name; every number is a hand-chosen test value, not a record. No real company, posting, or person.",
+  "_predictions": "reports/kalyan-k-break-predictions.md (written before the run)",
+  "roles": [
+    {
+      "role_id": "B1",
+      "company": "Fixture Overflow Health (synthetic)",
+      "title": "Synthetic PM Role",
+      "_attack": "Out-of-range vote: sponsorship p = 1.7 (a probability above 1). Does the scorer reject, clamp, or quietly score it?",
+      "sponsorship": { "p": 1.7, "tier": "proven", "source": "record" },
+      "fit": { "p": 0.8, "source": "model-judgment" },
+      "liveness": { "factor": 1.0, "source": "record" },
+      "timeline": { "factor": 1.0, "source": "your-input" }
+    },
+    {
+      "role_id": "B2",
+      "company": "Fixture Negative Gate Labs (synthetic)",
+      "title": "Synthetic PM Role",
+      "_attack": "Negative gate: liveness factor -0.5 labeled record. A multiplier below 0 has no meaning.",
+      "sponsorship": { "p": 0.9, "tier": "proven", "source": "record" },
+      "fit": { "p": 0.8, "source": "model-judgment" },
+      "liveness": { "factor": -0.5, "source": "record" },
+      "timeline": { "factor": 1.0, "source": "your-input" }
+    },
+    {
+      "role_id": "B3",
+      "company": "Fixture Fake Record Inc (synthetic)",
+      "title": "Synthetic PM Role",
+      "_attack": "Fake record: liveness {factor 1, source record} with NO check behind it, strong votes. Inputs identical to the B6 control on purpose: the scorer cannot tell them apart. Known limit.",
+      "sponsorship": { "p": 0.9, "tier": "proven", "source": "record" },
+      "fit": { "p": 0.8, "source": "model-judgment" },
+      "liveness": { "factor": 1.0, "source": "record" },
+      "timeline": { "factor": 1.0, "source": "your-input" }
+    },
+    {
+      "role_id": "B4",
+      "company": "Fixture No Sponsor Co (synthetic)",
+      "title": "Synthetic PM Role",
+      "_attack": "Zero sponsorship, everything else maximal, no tier given. Profile defaults to needs-sponsorship. Does p = 0 collapse the result or only lower it?",
+      "sponsorship": { "p": 0.0, "source": "record" },
+      "fit": { "p": 1.0, "source": "model-judgment" },
+      "role_quality": { "p": 1.0, "source": "record" },
+      "liveness": { "factor": 1.0, "source": "record" },
+      "timeline": { "factor": 1.0, "source": "your-input" }
+    },
+    {
+      "role_id": "B5",
+      "company": "Fixture Past Window Corp (synthetic)",
+      "title": "Synthetic PM Role",
+      "_attack": "Timeline factor 0: the role starts after the OPT window closes. Gated to Skip, or merely down-weighted?",
+      "sponsorship": { "p": 0.9, "tier": "proven", "source": "record" },
+      "fit": { "p": 0.8, "source": "model-judgment" },
+      "liveness": { "factor": 1.0, "source": "record" },
+      "timeline": { "factor": 0.0, "source": "your-input" }
+    },
+    {
+      "role_id": "B6",
+      "company": "Fixture Healthy Control (synthetic)",
+      "title": "Synthetic PM Role",
+      "_attack": "Control: healthy gates, strong votes. Should be Apply. Same inputs as B3; imagine this one's liveness check really ran.",
+      "sponsorship": { "p": 0.9, "tier": "proven", "source": "record" },
+      "fit": { "p": 0.8, "source": "model-judgment" },
+      "liveness": { "factor": 1.0, "source": "record" },
+      "timeline": { "factor": 1.0, "source": "your-input" }
+    }
+  ]
+}

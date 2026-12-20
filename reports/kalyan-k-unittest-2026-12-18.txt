@@ -1,0 +1,22 @@
+﻿test_cohere_keyword_lane_v2 (test_pm_title_scan.ClassifyLaneTest.test_cohere_keyword_lane_v2) ... ok
+test_form_d_health_group_is_record (test_pm_title_scan.ClassifyLaneTest.test_form_d_health_group_is_record) ... ok
+test_keyword_outside_keyword_groups_is_out_of_scope (test_pm_title_scan.ClassifyLaneTest.test_keyword_outside_keyword_groups_is_out_of_scope) ... ok
+test_mediamath_out_of_scope_v2 (test_pm_title_scan.ClassifyLaneTest.test_mediamath_out_of_scope_v2) ... ok
+test_borderx_not_health_v3 (test_pm_title_scan.HealthKeywordTest.test_borderx_not_health_v3) ... ok
+test_cohere_health_is_health (test_pm_title_scan.HealthKeywordTest.test_cohere_health_is_health) ... ok
+test_mediamath_matches_v1_defect (test_pm_title_scan.HealthKeywordTest.test_mediamath_matches_v1_defect) ... ok
+test_mediamath_not_health_v2 (test_pm_title_scan.HealthKeywordTest.test_mediamath_not_health_v2) ... ok
+test_mediamath_not_health_v3 (test_pm_title_scan.HealthKeywordTest.test_mediamath_not_health_v3) ... ok
+test_medical_word_matches_v2 (test_pm_title_scan.HealthKeywordTest.test_medical_word_matches_v2) ... ok
+test_nimble_rx_health_v3 (test_pm_title_scan.HealthKeywordTest.test_nimble_rx_health_v3) ... ok
+test_associate_product_manager_v2 (test_pm_title_scan.PmTitleTest.test_associate_product_manager_v2) ... ok
+test_head_of_product_not_v1 (test_pm_title_scan.PmTitleTest.test_head_of_product_not_v1) ... ok
+test_head_of_product_v2 (test_pm_title_scan.PmTitleTest.test_head_of_product_v2) ... ok
+test_software_engineer_not_pm (test_pm_title_scan.PmTitleTest.test_software_engineer_not_pm) ... ok
+test_empty_and_unparseable (test_pm_title_scan.TitlesTest.test_empty_and_unparseable) ... ok
+test_parses_list_literal (test_pm_title_scan.TitlesTest.test_parses_list_literal) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.001s
+
+OK

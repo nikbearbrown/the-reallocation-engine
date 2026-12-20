@@ -1,0 +1,16 @@
+# Keyword break cases for break_keyword.py (capstone step 3).
+# FICTIONAL company names built to fool the health keyword filter. None is a
+# real company. One name per line; lines starting with # are comments.
+# The intended truth for each name is in reports/kalyan-k-break-predictions.md.
+Medical Media Partners
+CareerBuilder Analytics
+Biograph Films
+RxJS Consulting
+Health Club Fitness
+Remedial Code Labs
+Daycare Robotics
+Therapod Gaming
+Pharmhouse Records
+CardioSync Monitoring
+# control: a real-shaped (but fictional) health company name
+Northbridge Medical Systems
