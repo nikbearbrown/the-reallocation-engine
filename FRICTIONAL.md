@@ -101,3 +101,16 @@ My Setup Exercise required search/resume.json, profile.yml and gaps.md in my for
 
 ### Frictional audit does not run on Windows
 The instructor's audit tool crashed on Windows (os.O_DIRECTORY doesn't exist there). A local patch let it write its report, but the same Linux-only flags block it from reading folders, so most checks came back "Blocked," including commit history and this file. Only 5 artifact checks ran. I did not patch the checks themselves, since that would change the audit's findings. Report kept at Downloads/frictional-report-1 (not committed). The audit needs WSL, macOS or Linux for a real result.
+
+
+
+## 2026-12-20 — session 7: portfolio and video
+
+### Claude Code access ended
+Claude Code refused to run with "403: Your role does not include access to this feature," and re-login showed "Claude Code access has not been granted for this account." Northeastern's Claude chat still worked, so I drafted the portfolio case study in Claude chat from my signed attestation and saved it myself with Notepad.
+
+### Portfolio
+Added PORTFOLIO.md for hiring managers: the problem, what I built, one honest headline metric (the scorer no longer recommends unchecked postings: G10/G11 failed before the fix, 12/12 pass after, guarded by a mutant), keyword precision 0.781 -> 0.979 with recall not measured, verified vs. inferred, failure modes including B4, and how I caught my own overclaims.
+
+### Video
+Recorded with PowerPoint's screen recorder. The live, uncut segment runs the 17 unit tests, the gate harness (12/12 PASS, both mutants caught), and shows the saved before-fix output (G10 and G11 FAIL). Practiced the commands first so nothing failed unexpectedly. My disk had dropped to 0.6 GB free, so I deleted the old Brutalist toolkit (1.3 GB) and temp files before recording.
