@@ -21,7 +21,7 @@ reproduce any of that content itself.
   ("Add portfolio piece: employer-facing case study" — merged)
 - **Final commit hash:** `4e1546b41cfbe24ebb4d023c724a674c941e277e`
 - **Portfolio piece:** https://github.com/rathodpratham15/opt-sponsorship-triage/blob/main/PORTFOLIO.md
-- **Explainer video:** TODO — add the public video link here once uploaded.
+- **Explainer video:** https://youtu.be/r8nS93mPWYY
 
 ## Where the real evidence lives (in the project repository itself, not here)
 
