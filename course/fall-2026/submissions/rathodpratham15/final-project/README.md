@@ -17,9 +17,13 @@ reproduce any of that content itself.
 - **Repository:** https://github.com/rathodpratham15/opt-sponsorship-triage
   (public — no collaborator grant needed)
 - **Live deployment:** https://opt-sponsorship-triage.pratham.click
-- **Pull request:** https://github.com/rathodpratham15/opt-sponsorship-triage/pull/1
-  ("Add portfolio piece: employer-facing case study" — merged)
-- **Final commit hash:** `e896fc8ab07dd23843903538ab166327c662dffb`
+- **Pull request:** https://github.com/rathodpratham15/opt-sponsorship-triage/pull/2
+  ("Fix Gate 4's hardcoded SOC pair; add a claim-honesty gate and signed
+  attestation" — the real contribution PR, responding to grading feedback
+  on the prior submission; pending merge). An earlier PR, #1, contained
+  only the portfolio piece — noted here since the grading feedback flagged
+  that gap directly.
+- **Final commit hash:** `b15a420c901bdcde733d285197f043d5682323ec`
 - **Portfolio piece:** https://github.com/rathodpratham15/opt-sponsorship-triage/blob/main/PORTFOLIO.md
 - **Explainer video:** https://youtu.be/r8nS93mPWYY
 
