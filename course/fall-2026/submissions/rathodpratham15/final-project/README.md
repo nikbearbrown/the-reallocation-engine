@@ -23,7 +23,7 @@ reproduce any of that content itself.
   on the prior submission; merged). An earlier PR, #1, contained only the
   portfolio piece — noted here since the grading feedback flagged that gap
   directly.
-- **Final commit hash:** `d8f6ba49cf5a5dcf5adfeac835024e7f41bfc234`
+- **Final commit hash:** `26f1805b958e5e0de62d9fe75ea1c668d69df387`
 - **Portfolio piece:** https://github.com/rathodpratham15/opt-sponsorship-triage/blob/main/PORTFOLIO.md
 - **Explainer video:** https://youtu.be/r8nS93mPWYY
 
