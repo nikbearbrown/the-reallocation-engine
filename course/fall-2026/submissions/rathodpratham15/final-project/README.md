@@ -20,10 +20,10 @@ reproduce any of that content itself.
 - **Pull request:** https://github.com/rathodpratham15/opt-sponsorship-triage/pull/2
   ("Fix Gate 4's hardcoded SOC pair; add a claim-honesty gate and signed
   attestation" — the real contribution PR, responding to grading feedback
-  on the prior submission; pending merge). An earlier PR, #1, contained
-  only the portfolio piece — noted here since the grading feedback flagged
-  that gap directly.
-- **Final commit hash:** `b15a420c901bdcde733d285197f043d5682323ec`
+  on the prior submission; merged). An earlier PR, #1, contained only the
+  portfolio piece — noted here since the grading feedback flagged that gap
+  directly.
+- **Final commit hash:** `d8f6ba49cf5a5dcf5adfeac835024e7f41bfc234`
 - **Portfolio piece:** https://github.com/rathodpratham15/opt-sponsorship-triage/blob/main/PORTFOLIO.md
 - **Explainer video:** https://youtu.be/r8nS93mPWYY
 
